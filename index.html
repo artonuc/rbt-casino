@@ -1,0 +1,164 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RBT CASINO</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111326;color:white;font-family:Arial,sans-serif;padding:18px 15px 95px}
+header{display:flex;justify-content:space-between;align-items:center;margin:10px 0 22px}
+.logo{font-size:25px;font-weight:900;color:#f5cf65}
+.online{color:#61e69a;font-size:13px}
+.balance{background:#242746;border:1px solid #494b78;padding:15px;border-radius:17px;margin-bottom:20px}
+.balance strong{font-size:25px;color:#f5cf65}
+.banner{background:linear-gradient(130deg,#34218a,#713ed0,#20245c);padding:24px;border-radius:22px;margin-bottom:25px;border:1px solid #7770e8}
+.banner h1{font-size:30px;margin:0 0 8px}
+.banner p{color:#ded9ff}
+h2{font-size:22px}
+.games{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.game{background:linear-gradient(145deg,#29274f,#191b35);border:1px solid #514b8c;border-radius:18px;padding:20px 10px;text-align:center;min-height:120px;cursor:pointer}
+.game .emoji{font-size:40px}
+.game b{display:block;margin-top:10px;font-size:17px}
+.panel{display:none;background:#242541;padding:20px;border-radius:20px;margin-top:20px;text-align:center}
+.panel.active{display:block}
+input{width:100%;padding:14px;border:1px solid #595681;border-radius:12px;background:#15162b;color:white;font-size:17px;margin:10px 0}
+button{border:0;border-radius:13px;background:linear-gradient(100deg,#6656ed,#9460f5);color:white;padding:14px 20px;font-size:16px;font-weight:bold;cursor:pointer;margin:5px}
+button:disabled{opacity:.5}
+.result{font-size:25px;color:#f5d16b;min-height:42px;margin:15px 0}
+.winners{background:#22243e;padding:15px;border-radius:16px;margin-top:22px}
+.winner{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #41415c}
+nav{position:fixed;bottom:0;left:0;right:0;background:#252747;border-top:1px solid #55517d;display:flex;justify-content:space-around;padding:15px 3px;z-index:5}
+nav a{color:white;text-decoration:none;font-size:13px;text-align:center}
+.small{color:#aaaac5;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">👑 RBT CASINO</div>
+ <div class="online">🟢 Сайт активен</div>
+</header>
+
+<div class="balance">
+ <div>ТВОЙ БАЛАНС</div>
+ <strong>🪙 <span id="balance">1000</span></strong>
+ <div class="small">Виртуальные игровые монеты</div>
+</div>
+
+<div class="banner">
+ <h1>RBT CASINO</h1>
+ <p>Играй • Побеждай • Собирай монеты</p>
+ <button onclick="bonus()">🎁 Забрать бонус</button>
+</div>
+
+<h2>🎮 Игры</h2>
+<div class="games">
+ <div class="game" onclick="openGame('slots')"><div class="emoji">🎰</div><b>Слоты</b></div>
+ <div class="game" onclick="openGame('roulette')"><div class="emoji">🎡</div><b>Рулетка</b></div>
+ <div class="game" onclick="openGame('blackjack')"><div class="emoji">🃏</div><b>Блэкджек</b></div>
+ <div class="game" onclick="openGame('dice')"><div class="emoji">🎲</div><b>Кости</b></div>
+</div>
+
+<div class="panel" id="panel">
+ <h2 id="gameTitle">Игра</h2>
+ <div id="gameInfo">Выбери ставку</div>
+ <input id="bet" type="number" min="1" max="1000" value="50">
+ <div class="small">Ставка в виртуальных монетах</div>
+ <div class="result" id="result">Удачи!</div>
+ <div id="actions"></div>
+ <button onclick="closeGame()">Закрыть</button>
+</div>
+
+<div class="winners">
+ <h2>🏆 Последние победители</h2>
+ <div id="winners"><div class="small">Пока нет победителей. Сыграй первым!</div></div>
+ <div class="small">Локальная история этой демо-версии</div>
+</div>
+
+<nav>
+ <a href="#">🎮<br>Игры</a>
+ <a href="#balance">🪙<br>Баланс</a>
+ <a href="#winners">🏆<br>Победители</a>
+ <a href="#" onclick="bonus()">🎁<br>Бонус</a>
+</nav>
+
+<script>
+let money=Number(localStorage.getItem('rbtMoney')||1000);
+let lastBonus=localStorage.getItem('rbtBonus')||'';
+let history=JSON.parse(localStorage.getItem('rbtWinners')||'[]');
+let current='';
+let dealer=0;
+
+function update(){
+ document.getElementById('balance').textContent=money;
+ localStorage.setItem('rbtMoney',money);
+ document.getElementById('winners').innerHTML=history.length?
+ history.slice(0,5).map(x=>`<div class="winner"><span>${x.game}</span><b style="color:#62e6a0">+${x.win} 🪙</b></div>`).join(''):
+ '<div class="small">Пока нет победителей. Сыграй первым!</div>';
+}
+function bonus(){
+ let today=new Date().toDateString();
+ if(lastBonus===today){alert('Бонус уже получен сегодня!');return}
+ money+=200;lastBonus=today;
+ localStorage.setItem('rbtBonus',today);
+ update();alert('🎁 Ты получил 200 монет!');
+}
+function openGame(g){
+ current=g;
+ let names={slots:'🎰 Слоты',roulette:'🎡 Рулетка',blackjack:'🃏 Блэкджек',dice:'🎲 Кости'};
+ document.getElementById('panel').classList.add('active');
+ document.getElementById('gameTitle').textContent=names[g];
+ document.getElementById('result').textContent='Выбери ставку';
+ document.getElementById('gameInfo').textContent=
+ g==='roulette'?'Угадай: красное или чёрное':
+ g==='blackjack'?'Набери число ближе к 21':
+ g==='dice'?'Брось кости. Угадай больше или меньше 7':
+ 'Собери три одинаковых символа';
+ let actions='';
+ if(g==='roulette')actions='<button onclick="play(\'red\')">🔴 Красное</button><button onclick="play(\'black\')">⚫ Чёрное</button>';
+ else if(g==='dice')actions='<button onclick="play(\'high\')">Больше 7</button><button onclick="play(\'low\')">Меньше 7</button>';
+ else if(g==='blackjack')actions='<button onclick="play(\'bj\')">Взять карты</button>';
+ else actions='<button onclick="play(\'slots\')">Крутить 🎰</button>';
+ document.getElementById('actions').innerHTML=actions;
+}
+function closeGame(){document.getElementById('panel').classList.remove('active')}
+function play(choice){
+ let bet=Math.floor(Number(document.getElementById('bet').value));
+ if(!Number.isFinite(bet)||bet<1||bet>money){alert('Проверь ставку и баланс');return}
+ money-=bet;
+ let win=0,msg='';
+ if(current==='slots'){
+  let a=['🍒','🍋','💎','7️⃣','⭐'];
+  let x=[a[Math.floor(Math.random()*5)],a[Math.floor(Math.random()*5)],a[Math.floor(Math.random()*5)]];
+  msg=x.join(' ');
+  if(x[0]===x[1]&&x[1]===x[2])win=bet*5;
+  else if(x[0]===x[1]||x[1]===x[2]||x[0]===x[2])win=bet*2;
+ }else if(current==='roulette'){
+  let red=Math.random()<0.5;
+  msg=red?'🔴 Красное':'⚫ Чёрное';
+  if((choice==='red')===red)win=bet*2;
+ }else if(current==='dice'){
+  let total= Math.ceil(Math.random()*6)+Math.ceil(Math.random()*6);
+  msg='Выпало: '+total;
+  if((choice==='high'&&total>7)||(choice==='low'&&total<7))win=bet*2;
+ }else{
+  let player= Math.floor(Math.random()*11)+11;
+  let house= Math.floor(Math.random()*11)+10;
+  msg='Твои карты: '+player+' | Дилер: '+house;
+  if(player>house)win=bet*2;
+  else if(player===house)win=bet;
+ }
+ money+=win;
+ if(win>0){
+  document.getElementById('result').textContent=msg+' — выигрыш +'+win+' 🪙';
+  history.unshift({game:document.getElementById('gameTitle').textContent,win});
+  history=history.slice(0,10);
+  localStorage.setItem('rbtWinners',JSON.stringify(history));
+ }else document.getElementById('result').textContent=msg+' — не повезло!';
+ update();
+}
+update();
+</script>
+</body>
+</html>
